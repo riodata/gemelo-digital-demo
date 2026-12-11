@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Demo de gemelo digital · Rio Data</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f4f1ea; --fg:#262220; --panel:#ffffff; --border:#ddd6ca;
+  --muted:#80766a; --accent:#b6572f; --accent-2:#2f6b63;
+  --map-bg:#15181a; --chip:#eee8db;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b1917; --fg:#efe9e1; --panel:#252220; --border:#3a3531;
+    --muted:#9a8f82; --accent:#e08654; --accent-2:#5fae9f;
+    --map-bg:#0e1011; --chip:#2f2b27; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--bg); color:var(--fg);
+  font:14px/1.45 "IBM Plex Sans",-apple-system,system-ui,sans-serif;
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+header{
+  display:flex; align-items:center; gap:.7rem; flex-wrap:wrap;
+  padding:.6rem 16px; border-bottom:1px solid var(--border); background:var(--panel);
+}
+header h1{font-size:1rem; margin:0; font-weight:700}
+header .sub{color:var(--muted); font-size:.78rem}
+header .spacer{flex:1}
+#logo{display:flex; align-items:center; background:#fff; border-radius:7px; padding:3px 9px; border:1px solid var(--border)}
+#logo img{display:block; height:20px}
+select{
+  font:inherit; font-size:.85rem; padding:.35rem .5rem; border-radius:8px;
+  border:1px solid var(--border); background:var(--chip); color:var(--fg);
+}
+.app{flex:1; display:flex; min-height:0}
+aside{
+  width:270px; flex:0 0 auto; background:var(--panel); border-right:1px solid var(--border);
+  overflow-y:auto; padding:.9rem; display:flex; flex-direction:column; gap:1rem;
+}
+.group h2{font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 .45rem; font-weight:700}
+.kv{display:flex; justify-content:space-between; gap:.6rem; padding:.22rem 0; border-bottom:1px dashed var(--border); font-size:.82rem}
+.kv span:first-child{color:var(--muted)}
+.btn{
+  width:100%; border:1px solid var(--border); background:var(--chip); color:var(--fg); border-radius:8px;
+  padding:.5rem .6rem; font:inherit; font-size:.82rem; cursor:pointer; text-align:left;
+}
+.btn.on{background:var(--accent); color:#fff; border-color:var(--accent)}
+.btns{display:flex; flex-direction:column; gap:.4rem}
+.hint{color:var(--muted); font-size:.74rem; margin:.3rem 0 0}
+main{flex:1; position:relative; min-width:0; background:var(--map-bg); overflow:hidden}
+#view{position:absolute; inset:0}
+#view canvas{display:block; touch-action:none}
+#loading{
+  position:absolute; inset:0; display:flex; flex-direction:column; gap:.5rem; align-items:center; justify-content:center;
+  color:#cfc9bf; font-size:.85rem; background:var(--map-bg); z-index:3;
+}
+#loading .bar{width:180px; height:4px; background:#2a2d2f; border-radius:3px; overflow:hidden}
+#loading .fill{height:100%; width:0; background:var(--accent); transition:width .15s}
+#labels{position:absolute; inset:0; pointer-events:none; z-index:4}
+.tag{
+  position:absolute; transform:translate(-50%,-130%); background:rgba(20,20,20,.85); color:#fff;
+  padding:.18rem .45rem; border-radius:6px; font:600 .78rem "IBM Plex Mono",monospace; white-space:nowrap;
+}
+#tip{
+  position:absolute; z-index:6; pointer-events:none; display:none;
+  background:var(--panel); color:var(--fg); border:1px solid var(--border); border-left:4px solid var(--accent);
+  border-radius:9px; padding:.5rem .7rem; box-shadow:0 6px 20px rgba(0,0,0,.35); min-width:180px;
+  transform:translate(14px,14px);
+}
+#tip b{display:block; font-size:.86rem; margin-bottom:.15rem}
+#tip .big{font:700 1.35rem "IBM Plex Mono",monospace; color:var(--accent)}
+#tip small{display:block; color:var(--muted); font-size:.72rem; line-height:1.4}
+#help{
+  position:absolute; right:14px; bottom:14px; z-index:5; color:#d8d2c8; font-size:.74rem;
+  background:rgba(0,0,0,.45); padding:.4rem .6rem; border-radius:8px; line-height:1.5;
+}
+#credit{position:absolute; left:14px; bottom:14px; z-index:5; color:#bdb6ab; font-size:.72rem; text-shadow:0 1px 2px #000}
+@media (max-width:760px){
+  .app{flex-direction:column-reverse}
+  aside{width:auto; max-height:38vh; border-right:none; border-top:1px solid var(--border)}
+  #help{display:none}
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.module.min.js",
+  "three/addons/": "./lib/jsm/"
+} }
+</script>
+</head>
+<body>
+<header>
+  <div id="logo"><img src="logo_riodata.png" alt="Rio Data" onerror="this.parentNode.style.display='none'"></div>
+  <div>
+    <h1 id="titulo">Demo de gemelo digital</h1>
+    <div class="sub" id="subtitulo">Modelo 3D por fotogrametría con dron</div>
+  </div>
+  <div class="spacer"></div>
+  <select id="selector" hidden></select>
+</header>
+
+<div class="app">
+  <aside>
+    <div class="group">
+      <h2>Construcción</h2>
+      <div id="ficha"></div>
+    </div>
+    <div class="group">
+      <h2>Herramientas</h2>
+      <div class="btns">
+        <button class="btn" id="bMedir">📏 Medir distancia</button>
+        <button class="btn" id="bBorrar">Borrar mediciones</button>
+        <button class="btn" id="bVista">⟲ Vista inicial</button>
+      </div>
+      <p class="hint" id="hintMedir" hidden>Hacé clic en dos puntos del modelo. La medición muestra la distancia real y el desnivel.</p>
+    </div>
+    <div class="group">
+      <h2>Relevamiento</h2>
+      <div class="kv"><span>Equipo</span><span>DJI Mavic 3M</span></div>
+      <div class="kv"><span>Modo</span><span>Oblicuo inteligente</span></div>
+      <div class="kv"><span>Procesamiento</span><span>Agisoft Metashape</span></div>
+    </div>
+  </aside>
+  <main>
+    <div id="view"></div>
+    <div id="labels"></div>
+    <div id="tip"></div>
+    <div id="loading"><div id="loadTxt">Cargando modelo 3D…</div><div class="bar"><div class="fill" id="fill"></div></div></div>
+    <div id="help">Pasá el mouse sobre la edificación para ver la superficie cubierta<br>Arrastrar: girar · Clic derecho / dos dedos: desplazar · Rueda / pellizco: zoom</div>
+    <div id="credit">Relevamiento y procesamiento: Rio Data</div>
+  </main>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const view = document.getElementById("view");
+const labels = document.getElementById("labels");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue("--map-bg").trim() || "#15181a");
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.screenSpacePanning = true;
+
+let modelo = null, vistaInicial = null;
+const fmt = (n, d = 1) => Number(n).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// ---------- carga ----------
+const params = new URLSearchParams(location.search);
+const lista = await fetch("gemelos.json").then(r => r.json()).catch(() => []);
+const sel = document.getElementById("selector");
+if (lista.length > 1) {
+  sel.hidden = false;
+  lista.forEach(g => sel.add(new Option(g.nombre, g.id)));
+  sel.onchange = () => { location.search = "?g=" + sel.value; };
+}
+const g = lista.find(x => x.id === params.get("g")) || lista[0];
+if (!g) { document.getElementById("loadTxt").textContent = "No se encontró gemelos.json"; throw 0; }
+sel.value = g.id;
+document.getElementById("titulo").textContent = "Demo de gemelo digital";
+document.title = "Demo de gemelo digital · Rio Data";
+document.getElementById("ficha").innerHTML = `
+  <div class="kv"><span>Tipo</span><span>${g.nombre}</span></div>
+  ${g.cubierta ? `<div class="kv"><span>Superficie cubierta</span><span class="mono"><b>${fmt(g.cubierta.m2, 0)} m²</b></span></div>
+  <div class="kv"><span>Dimensiones</span><span class="mono">${fmt(g.cubierta.largo_m)} × ${fmt(g.cubierta.ancho_m)} m</span></div>` : ""}
+  <div class="kv"><span>Superficie relevada</span><span class="mono">${fmt(g.area_m2, 0)} m²</span></div>
+  <div class="kv"><span>Altura aprox.</span><span class="mono">${fmt(g.cubierta ? g.cubierta.altura_m : g.altura_aprox_m)} m</span></div>`;
+
+new GLTFLoader().load(g.archivo, gltf => {
+  modelo = gltf.scene;
+  if (g.up === "z") modelo.rotation.x = -Math.PI / 2;
+  modelo.traverse(o => {
+    if (o.isMesh) {
+      const map = o.material.map;
+      if (map) map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      o.material = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+    }
+  });
+  modelo.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(modelo);
+  const c = box.getCenter(new THREE.Vector3());
+  const off = new THREE.Vector3(c.x, box.min.y, c.z);
+  modelo.position.sub(off);
+  scene.add(modelo);
+  if (g.cubierta) crearEdificio(g.cubierta, off);
+
+  const size = box.getSize(new THREE.Vector3());
+  const r = Math.max(size.x, size.z);
+  vistaInicial = { pos: new THREE.Vector3(r * 0.55, r * 0.45, r * 0.65), target: new THREE.Vector3(0, size.y * 0.25, 0) };
+  if (edificio) {   // encuadre inicial centrado en la edificación
+    const eb = new THREE.Box3().setFromObject(edificio), ec = eb.getCenter(new THREE.Vector3());
+    const L = Math.max(eb.max.x - eb.min.x, eb.max.z - eb.min.z);
+    vistaInicial = { pos: ec.clone().add(new THREE.Vector3(L * 0.9, L * 0.75, L * 1.1)), target: ec.clone().setY(eb.min.y + 1.5) };
+  }
+  irAVistaInicial();
+  controls.maxDistance = r * 3; controls.minDistance = 2;
+  document.getElementById("loading").style.display = "none";
+}, ev => {
+  const tot = ev.total || g.mb * 1e6;
+  document.getElementById("fill").style.width = Math.min(100, ev.loaded / tot * 100) + "%";
+  document.getElementById("loadTxt").textContent = `Cargando modelo 3D… ${fmt(ev.loaded / 1e6, 0)} de ${fmt(tot / 1e6, 0)} MB`;
+}, err => {
+  document.getElementById("loadTxt").textContent = "No se pudo cargar el modelo (" + g.archivo + ")";
+  console.error(err);
+});
+
+// ---------- edificación: hover con superficie cubierta ----------
+let edificio = null, contorno = null, techo = null;
+const tip = document.getElementById("tip");
+function crearEdificio(cub, off) {
+  const y0 = cub.y_suelo - off.y, h = cub.altura_m + 0.3;
+  const pts = cub.huella_xz.map(([x, z]) => new THREE.Vector2(x - off.x, -(z - off.z)));
+  const geo = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: h, bevelEnabled: false });
+  geo.rotateX(-Math.PI / 2);
+  edificio = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ visible: false }));
+  edificio.position.y = y0;
+  scene.add(edificio);
+  const anillo = cub.huella_xz.map(([x, z]) => new THREE.Vector3(x - off.x, y0 + 0.15, z - off.z));
+  contorno = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(anillo),
+    new THREE.LineBasicMaterial({ color: 0xffd400, depthTest: false, transparent: true, opacity: .95 }));
+  contorno.renderOrder = 8; contorno.visible = false; scene.add(contorno);
+  const piso = new THREE.ShapeGeometry(new THREE.Shape(pts)); piso.rotateX(-Math.PI / 2);
+  techo = new THREE.Mesh(piso, new THREE.MeshBasicMaterial({ color: 0xffd400, transparent: true, opacity: .18, depthTest: false, side: THREE.DoubleSide }));
+  techo.position.y = y0 + 0.1; techo.renderOrder = 7; techo.visible = false; scene.add(techo);
+  tip.innerHTML = `<b>${g.nombre}</b><span class="big">${fmt(cub.m2, 0)} m²</span>
+    <small>superficie cubierta · ${fmt(cub.largo_m)} × ${fmt(cub.ancho_m)} m<br>altura máx. ≈ ${fmt(cub.altura_m)} m</small>`;
+}
+function resaltar(on, x, y) {
+  if (!edificio) return;
+  contorno.visible = techo.visible = on;
+  tip.style.display = on ? "block" : "none";
+  if (on) {
+    const w = view.clientWidth;
+    tip.style.left = Math.min(x, w - 230) + "px"; tip.style.top = y + "px";
+  }
+  renderer.domElement.style.cursor = midiendo ? "crosshair" : on ? "pointer" : "";
+}
+function sobreEdificio(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), camera);
+  return { hit: !!ray.intersectObject(edificio, false)[0], x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!edificio || e.pointerType === "touch" || e.buttons) return;
+  const r = sobreEdificio(e); resaltar(r.hit, r.x, r.y);
+});
+renderer.domElement.addEventListener("pointerleave", () => resaltar(false));
+
+function irAVistaInicial() {
+  camera.position.copy(vistaInicial.pos); controls.target.copy(vistaInicial.target); controls.update();
+}
+
+// ---------- herramientas ----------
+const bMedir = document.getElementById("bMedir");
+let midiendo = false, puntoA = null;
+const mediciones = [];   // {line, tag, mid, markers}
+const ray = new THREE.Raycaster();
+const matLinea = new THREE.LineBasicMaterial({ color: 0xffd400, depthTest: false });
+const geoPunto = new THREE.SphereGeometry(0.12, 12, 8);
+const matPunto = new THREE.MeshBasicMaterial({ color: 0xffd400, depthTest: false });
+
+bMedir.onclick = () => {
+  midiendo = !midiendo; puntoA = null;
+  bMedir.classList.toggle("on", midiendo);
+  document.getElementById("hintMedir").hidden = !midiendo;
+  renderer.domElement.style.cursor = midiendo ? "crosshair" : "";
+};
+document.getElementById("bBorrar").onclick = () => {
+  mediciones.forEach(m => { scene.remove(m.line, ...m.markers); m.tag.remove(); });
+  mediciones.length = 0; puntoA = null;
+};
+document.getElementById("bVista").onclick = () => vistaInicial && irAVistaInicial();
+
+let down = null;
+renderer.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!modelo || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+  if (!midiendo) {               // en pantallas táctiles, tocar el edificio muestra la superficie
+    if (e.pointerType === "touch" && edificio) { const r = sobreEdificio(e); resaltar(r.hit, r.x, r.y); }
+    return;
+  }
+  const rect = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - rect.left) / rect.width * 2 - 1, -(e.clientY - rect.top) / rect.height * 2 + 1), camera);
+  const hit = ray.intersectObject(modelo, true)[0];
+  if (!hit) return;
+  const p = hit.point.clone();
+  const mk = new THREE.Mesh(geoPunto, matPunto); mk.position.copy(p); mk.renderOrder = 10; scene.add(mk);
+  if (!puntoA) { puntoA = { p, mk }; return; }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([puntoA.p, p]), matLinea);
+  line.renderOrder = 9; scene.add(line);
+  const d = puntoA.p.distanceTo(p), dz = Math.abs(p.y - puntoA.p.y);
+  const tag = document.createElement("div"); tag.className = "tag";
+  tag.textContent = `${fmt(d, 2)} m` + (dz > 0.3 ? ` · Δh ${fmt(dz, 2)} m` : "");
+  labels.appendChild(tag);
+  mediciones.push({ line, tag, mid: puntoA.p.clone().add(p).multiplyScalar(0.5), markers: [puntoA.mk, mk] });
+  puntoA = null;
+});
+
+// ---------- loop ----------
+const v = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  for (const m of mediciones) {
+    v.copy(m.mid).project(camera);
+    const vis = v.z < 1;
+    m.tag.style.display = vis ? "" : "none";
+    m.tag.style.left = (v.x + 1) / 2 * view.clientWidth + "px";
+    m.tag.style.top = (1 - v.y) / 2 * view.clientHeight + "px";
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+[
+  {
+    "nombre": "Edificación",
+    "id": "modelo",
+    "archivo": "modelo.glb",
+    "area_m2": 4306.9,
+    "altura_aprox_m": 5.2,
+    "mb": 32.8,
+    "up": "y",
+    "cubierta": {
+      "m2": 175.0,
+      "largo_m": 21.24,
+      "ancho_m": 8.24,
+      "altura_m": 5.5,
+      "y_suelo": 329.203,
+      "huella_xz": [
+        [
+          -21.883,
+          4.956
+        ],
+        [
+          -0.645,
+          4.499
+        ],
+        [
+          -0.822,
+          -3.737
+        ],
+        [
+          -22.06,
+          -3.28
+        ]
+      ],
+      "metodo": "proyección del techo detectada en el modelo 3D"
+    }
+  }
+]
